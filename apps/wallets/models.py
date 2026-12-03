@@ -5,7 +5,7 @@ from apps.transactions.models import Transaction
 
 
 class Account(models.Model):
-    KINDS = [('bank', 'Bank'), ('wallet', 'E-wallet'), ('cash', 'Cash'), ('credit', 'Credit card')]
+    KINDS = [('bank', 'Bank'), ('wallet', 'E-wallet'), ('cash', 'Cash'), ('credit', 'Credit card'), ('debit', 'Debit card')]
     # (value, label, card colour). Colours approximate each brand; logos are initials, not brand artwork.
     PROVIDERS = [
         ('gcash', 'GCash', '#1d4ed8'),
