@@ -12,6 +12,7 @@ from apps.planning.forms import BudgetForm, ContributionForm, GoalForm, PlannedP
 from apps.planning.models import Budget, Goal, PlannedPayment, Trip
 from apps.transactions.models import Transaction
 
+from apps.notifications.services import create_user_notification
 
 @login_required
 def plan(request):
@@ -82,8 +83,30 @@ def planned_edit(request, pk):
 def planned_done(request, pk):
     """Record this occurrence as a real transaction and move to the next due date."""
     item = get_object_or_404(PlannedPayment, pk=pk, user=request.user, active=True)
-    Transaction.objects.create(user=request.user, kind=item.kind, amount=item.amount, category=item.category,
-                               description=item.name, account=item.account)
+    tx = Transaction.objects.create(
+        user=request.user,
+        kind=item.kind,
+        amount=item.amount,
+        category=item.category,
+        description=item.name,
+        account=item.account,
+    )
+
+    if tx.kind == Transaction.EXPENSE:
+        title = 'Planned Payment Completed'
+        message = f'You recorded a payment of ₱{tx.amount:,.2f} for {tx.description}.'
+    else:
+        title = 'Planned Income Received'
+        message = f'You recorded income of ₱{tx.amount:,.2f} from {tx.description}.'
+
+    create_user_notification(
+        user=request.user,
+        title=title,
+        message=message,
+        notification_type='transaction',
+        link='/notifications/',
+    )
+    
     item.advance()
     item.save()
     messages.success(request, 'Payment recorded.')

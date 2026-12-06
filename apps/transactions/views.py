@@ -13,6 +13,8 @@ from apps.transactions.forms import TransactionForm
 from apps.transactions.models import Transaction
 from apps.wallets.forms import TransferForm
 
+from apps.notifications.services import create_user_notification
+
 
 @login_required
 def activity(request):
@@ -59,7 +61,27 @@ def add_transaction(request):
         tx = form.save(commit=False)
         tx.user = user
         tx.save()
+
+        if tx.kind == Transaction.EXPENSE:
+            create_user_notification(
+                user=user,
+                title='New Expense',
+                message=f'You recorded an expense of ₱{tx.amount:,.2f} for {tx.description}.',
+                notification_type='transaction',
+                link='/notifications/',
+            )
+
+        elif tx.kind == Transaction.INCOME:
+            create_user_notification(
+                user=user,
+                title='New Income',
+                message=f'You received ₱{tx.amount:,.2f} from {tx.description}.',
+                notification_type='transaction',
+                link='/notifications/',
+            )
+
         data = form.cleaned_data
+        
         if data.get('recurring'):
             user.planned.create(kind=tx.kind, name=tx.description, amount=tx.amount, category=tx.category,
                                 account=tx.account, next_date=_add_months(tx.date, 1), repeat='monthly')
