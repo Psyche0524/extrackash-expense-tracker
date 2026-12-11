@@ -19,6 +19,7 @@ class TransactionForm(UserForm):
     owed_by = forms.CharField(label='Someone owes me part of this', max_length=60, required=False,
                               widget=forms.TextInput(attrs={'placeholder': 'Their name'}))
     owed_amount = forms.DecimalField(label='How much they owe', required=False, widget=MONEY)
+    pending = forms.BooleanField(label="Not received yet (mark it received later)", required=False)
 
     class Meta:
         model = Transaction
@@ -40,7 +41,7 @@ class TransactionForm(UserForm):
         if not user.households.exists():
             del self.fields['shared']
         if self.instance.pk:  # editing: these only make sense when adding
-            for name in ('recurring', 'owed_by', 'owed_amount'):
+            for name in ('recurring', 'owed_by', 'owed_amount', 'pending'):
                 del self.fields[name]
 
     def clean_amount(self):

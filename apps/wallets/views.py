@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.utils import _daily_bars, _delete, _form_page, _insight, _set_user
 from apps.transactions.models import Transaction
+from apps.transactions.views import request_id, save_once
 from apps.wallets.forms import AccountForm, TransferForm
 from apps.wallets.models import Account
 
@@ -27,8 +28,9 @@ def transfer(request):
         tx = form.save(commit=False)
         tx.user, tx.kind, tx.category = user, 'transfer', 'other'
         tx.description = f'{tx.account or "Outside"} → {tx.to_account or "Outside"}'
-
-        tx.save()
+        if not save_once(request, tx):
+            messages.info(request, 'Already saved.')
+            return redirect('accounts')
 
         create_user_notification(
             user=user,
@@ -59,7 +61,7 @@ def transfer(request):
             )   
         messages.success(request, 'Transfer recorded.')
         return redirect('accounts')
-    return render(request, 'transfer.html', {'form': form, 'tab': 'wallet'})
+    return render(request, 'transfer.html', {'form': form, 'tab': 'wallet', 'request_id': request_id(request)})
 
 
 def _net_change(t):

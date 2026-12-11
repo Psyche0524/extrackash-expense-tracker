@@ -273,7 +273,9 @@ class MoneyTests(TestCase):
         self.add(amount='50', kind='income', category='salary', date='2026-11-17')
         self.add(amount='30', date='2026-11-16')
         days = list(self.client.get('/activity/').context['days'])
-        self.assertEqual([(str(d['date']), d['out'], d['in']) for d in days], [('2026-11-17', 100, 50), ('2026-11-16', 30, 0)])
+        opened = str(timezone.localdate())  # the account's 'opened' record moves no money
+        self.assertEqual([(str(d['date']), d['out'], d['in']) for d in days],
+                         [(opened, 0, 0), ('2026-11-17', 100, 50), ('2026-11-16', 30, 0)])
 
     def test_tags_and_trips(self):
         from datetime import date
