@@ -108,6 +108,21 @@ python manage.py test
 Development needs none. For deployment, copy the names from [.env.example](.env.example) and set them on the server:
 `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`.
 
+### Shared database (whole team)
+
+By default each laptop has its own `db.sqlite3`, so accounts made on one PC don't exist on the others.
+To share one database, put the team's PostgreSQL connection string in a file named `.env` next to
+`manage.py` (copy [.env.example](.env.example)):
+
+```
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+```
+
+Get the real value privately from Psyche0524 (never post it in GitHub, issues or group chats, and never commit
+`.env`). Then run `pip install -r requirements.txt` and `python manage.py runserver`. Only Psyche0524 runs
+`migrate` on the shared database, and only after a PR with migrations is merged into `develop`. Remove or comment
+out the line to go back to your own local database.
+
 ### Forgot password emails
 
 Log in → **Forgot password?** sends a one-time reset link (expires in 1 hour).
