@@ -145,6 +145,22 @@ python manage.py send_bill_reminders
 On a server, schedule it daily (Linux cron: `0 8 * * * cd /path/to/app && python manage.py send_bill_reminders`;
 Windows: Task Scheduler, action `python`, arguments `manage.py send_bill_reminders`, start in the project folder).
 
+## Deploy (Render)
+
+The live app runs on [Render](https://render.com) from the `main` branch, using [render.yaml](render.yaml).
+Every merge into `main` redeploys it, and the build runs `migrate` on the shared database.
+
+First-time setup (Psyche0524, once):
+
+1. Render → **New** → **Blueprint** → pick this repository. Render reads `render.yaml`.
+2. Fill in the secrets it asks for: `DATABASE_URL` (the shared Neon string) and, if you want real email,
+   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`. Leave email blank to skip it.
+3. Service → **Environment** → **Secret Files** → add `private_key.pem` (for push notifications).
+4. Open the `https://<name>.onrender.com` address Render shows.
+
+Free plan limits: the app sleeps after ~15 minutes idle (the first visit then takes up to a minute, so open it
+before recording a demo), and uploaded receipt photos are lost on each redeploy.
+
 ## Team
 
 | Developer | Area | Apps |
