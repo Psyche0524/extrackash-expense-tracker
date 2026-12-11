@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load icons %}
+
+{% block title %}{{ name }} · Admin · Extrackash{% endblock %}
+
+{% block content %}
+{% url 'data_index' as back %}{% include 'components/page_header.html' with title=name %}
+
+<div class="section-head">
+  <p class="muted">{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</p>
+  <a class="btn small" href="{% url 'data_add' app model %}">{% icon 'plus' %}Add {{ single }}</a>
+</div>
+
+{% if searchable %}
+<form method="get" class="filters-grid">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search {{ name|lower }}" aria-label="Search">
+</form>
+{% endif %}
+
+<ul class="list surface">
+  {% for item in items %}
+  <li><a class="row" href="{% url 'data_edit' app model item.obj.pk %}">
+    <span class="row-text"><strong>{{ item.obj }}</strong>
+      {% if item.cells %}<small>{% for h, v in item.cells %}{{ h|capfirst }}: {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+    </span>
+    {% icon 'next' %}
+  </a></li>
+  {% empty %}<li class="empty">{% if q %}Nothing matches “{{ q }}”.{% else %}No records yet.{% endif %}</li>{% endfor %}
+</ul>
+
+{% if page.has_other_pages %}
+<nav class="pager">
+  {% if page.has_previous %}<a class="btn small soft" href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn small soft" href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

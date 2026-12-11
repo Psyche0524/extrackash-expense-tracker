@@ -516,3 +516,7 @@ select { appearance: none; padding-right: 40px; background: var(--surface) url('
 .inline-actions { display: flex; gap: 8px; padding: 0 14px 12px 64px; }
 .filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .filters-grid input[type=search] { grid-column: 1 / -1; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+.data-form select[multiple] { min-height: 120px; }
+.menu li { position: relative; }
+.menu .row + .btn.small { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }

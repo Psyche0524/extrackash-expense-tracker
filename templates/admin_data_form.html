@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if obj %}{{ obj }}{% else %}Add {{ single }}{% endif %} · Admin · Extrackash{% endblock %}
+
+{% block content %}
+{% if password_page %}{% url 'data_edit' app model obj.pk as back %}{% else %}{% url 'data_list' app model as back %}{% endif %}
+{% if password_page %}{% include 'components/page_header.html' with title='Change password' %}{% elif obj %}{% include 'components/page_header.html' with title=single|capfirst %}{% else %}{% include 'components/page_header.html' with title='Add '|add:single %}{% endif %}
+
+{% if obj %}<h2 class="headline small">{{ obj }}</h2>{% endif %}
+
+<form method="post" class="auth-form data-form" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.is_hidden %}{{ field }}
+    {% elif field.widget_type == 'checkbox' %}<label class="check">{{ field }} {{ field.label }}</label>{{ field.errors }}
+    {% else %}<div>{% include 'components/form_field.html' %}{% if field.help_text %}<p class="hint">{{ field.help_text|safe }}</p>{% endif %}</div>{% endif %}
+  {% endfor %}
+  <button type="submit" class="btn block arrow">Save</button>
+</form>
+
+{% if is_user and obj %}
+<a class="btn soft block left" href="{% url 'data_password' obj.pk %}">Change password</a>
+{% endif %}
+
+{% if obj and not password_page and not is_me %}
+<form method="post" action="{% url 'data_delete' app model obj.pk %}" onsubmit="return confirm('Delete {{ obj|escapejs }}? This cannot be undone.')">
+  {% csrf_token %}<button class="btn block danger-btn">Delete {{ single }}</button>
+</form>
+{% endif %}
+{% endblock %}

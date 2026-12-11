@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
+{% load icons %}
 
 {% block title %}Users · Admin · Extrackash{% endblock %}
 
 {% block content %}
 {% url 'admin_dashboard' as back %}{% include 'components/page_header.html' with title='Users' %}
+<a class="btn block" href="{% url 'data_add' 'auth' 'user' %}">{% icon 'plus' %}Add user</a>
 
 <form method="get" class="search">
   <label class="label" for="q">Find a user</label>

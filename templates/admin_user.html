@@ -51,5 +51,6 @@
 {% else %}
 <p class="fine">This is your own account. Manage it from Settings.</p>
 {% endif %}
-<a class="btn soft block left" href="{% url 'admin:auth_user_change' person.pk %}" target="_blank" rel="noopener">Open in Django admin</a>
+<a class="btn block" href="{% url 'data_edit' 'auth' 'user' person.pk %}">{% icon 'edit' %}Edit user</a>
+<a class="btn soft block left" href="{% url 'data_password' person.pk %}">Change password</a>
 {% endblock %}
