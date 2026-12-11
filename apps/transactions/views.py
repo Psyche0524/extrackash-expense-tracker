@@ -49,16 +49,25 @@ def notify_deposit(tx):
     )
 
 
+def change_status(new, **match):
+    """Pending → confirmed or failed, one way only. The filtered update is race-safe: of two taps, one wins.
+    A confirmed deposit notifies its owner. Returns True if this call made the change."""
+    if new not in ('confirmed', 'failed'):
+        raise Http404
+    tx = get_object_or_404(Transaction.all_objects, **match)
+    if not Transaction.all_objects.filter(pk=tx.pk, status='pending').update(status=new):
+        return False
+    if new == 'confirmed' and tx.kind == 'income':
+        notify_deposit(Transaction.objects.select_related('account', 'user').get(pk=tx.pk))
+    return True
+
+
 @login_required
 @require_POST
 def transaction_status(request, pk):
-    """Mark a pending deposit as received or failed. The filtered update makes it one-way and race-safe."""
+    """The owner marks a pending deposit as received or failed."""
     new = request.POST.get('status')
-    if new not in ('confirmed', 'failed'):
-        raise Http404
-    changed = Transaction.all_objects.filter(pk=pk, user=request.user, status='pending').update(status=new)
-    if changed and new == 'confirmed':
-        notify_deposit(Transaction.objects.select_related('account').get(pk=pk))
+    changed = change_status(new, pk=pk, user=request.user)
     messages.success(request, {'confirmed': 'Marked as received.', 'failed': 'Marked as failed.'}[new] if changed else 'Already updated.')
     return redirect('transaction', pk=pk)
 

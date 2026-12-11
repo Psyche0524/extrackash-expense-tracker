@@ -7,6 +7,7 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 cryptography==51.0.0
+dj-database-url==3.1.2
 Django==5.2.19
 frozenlist==1.8.0
 http_ece==1.2.1
@@ -14,8 +15,11 @@ idna==3.20
 multidict==7.2.1
 pillow==13.0.0
 propcache==0.5.4
+psycopg-binary==3.3.10
+psycopg==3.3.10
 py-vapid==1.9.6
 pycparser==3.12
+python-dotenv==1.2.4
 pywebpush==2.5.0
 requests==2.34.2
 sqlparse==0.6.1

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load icons %}
+
+{% block title %}Admin login · Extrackash{% endblock %}
+{% block tabbar %}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <a class="icon-btn" href="{% url 'welcome' %}" aria-label="Back">{% icon 'back' %}</a>
+  <h1>Admin panel</h1>
+  <span></span>
+</header>
+
+<h2 class="headline small">Admins only</h2>
+<p class="muted">Log in with a superuser account to manage users, transactions and billing.</p>
+
+<form method="post" class="auth-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{% if 'admins only' in e or 'inactive' in e %}{{ e }}{% else %}Email/username or password is incorrect.{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% with field=form.username %}{% include 'components/form_field.html' %}{% endwith %}
+  {% with field=form.password %}{% include 'components/form_field.html' %}{% endwith %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="btn block arrow">Log in to admin</button>
+</form>
+{% endblock %}

@@ -71,6 +71,16 @@ class EmailLoginForm(AuthenticationForm):
         return super().clean()
 
 
+
+class AdminLoginForm(EmailLoginForm):
+    """The admin panel's own login: right password is not enough, the account must be a superuser."""
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not user.is_superuser:
+            raise forms.ValidationError('This login is for admins only.', code='not_admin')
+
+
 class NewPasswordForm(SetPasswordForm):
     """Forgot-password 'choose a new password' form, labelled like Sign up."""
 

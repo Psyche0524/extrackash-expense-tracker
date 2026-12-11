@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load icons %}
+
+{% block title %}Transactions · Admin · Extrackash{% endblock %}
+
+{% block content %}
+{% url 'admin_dashboard' as back %}{% include 'components/page_header.html' with title='All transactions' %}
+
+<form method="get" class="filters-grid">
+  <input type="search" name="q" value="{{ f.q }}" placeholder="Search name, email or description" aria-label="Search">
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    <option value="confirmed" {% if f.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+    <option value="pending" {% if f.status == 'pending' %}selected{% endif %}>Pending</option>
+    <option value="failed" {% if f.status == 'failed' %}selected{% endif %}>Failed</option>
+  </select>
+  <select name="kind" aria-label="Type">
+    <option value="">Any type</option>
+    <option value="income" {% if f.kind == 'income' %}selected{% endif %}>Income / deposits</option>
+    <option value="expense" {% if f.kind == 'expense' %}selected{% endif %}>Expenses</option>
+    <option value="transfer" {% if f.kind == 'transfer' %}selected{% endif %}>Transfers</option>
+    <option value="opening" {% if f.kind == 'opening' %}selected{% endif %}>Accounts opened</option>
+  </select>
+  <button class="btn small">Filter</button>
+</form>
+
+<ul class="list surface">
+  {% for t in txs %}{% include 'components/admin_tx_row.html' %}{% empty %}<li class="empty">Nothing matches.</li>{% endfor %}
+</ul>
+<p class="fine">Shows the newest 100. Confirming a pending deposit adds it to the user's balance and notifies them.</p>
+{% endblock %}
