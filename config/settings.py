@@ -35,7 +35,17 @@ DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
 # In development any host is allowed so phones on the same Wi-Fi can open the app.
 # When deploying, set DJANGO_ALLOWED_HOSTS, e.g. "extrackash.example.com".
-ALLOWED_HOSTS = ['*'] if DEBUG else os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+ALLOWED_HOSTS = ['*'] if DEBUG else [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h]
+
+# Render gives each service its own address; trust it automatically.
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+if not DEBUG:
+    # Render ends HTTPS at its proxy and forwards plain HTTP with this header.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -64,6 +74,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves CSS/JS/images when deployed
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -147,6 +158,11 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']  # css/, js/, icons/, images/, fonts/
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # filled by collectstatic when deploying
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 # Receipt photos. Not served as public files: the transaction_photo view checks ownership first.
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -173,6 +189,9 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # reset links expire after 1 hour
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 VAPID_PUBLIC_KEY = "BKlTFE0hjvELZeO8G6TYFqrnq2Yyv_OJNOKuam5lFtMLgeIkEayM6KETzEuodhZX4UFn3wzUyEe1tWAukcZX0Pc"
+
+# private_key.pem is never committed; on Render it is a Secret File (see render.yaml).
+VAPID_PRIVATE_KEY_FILE = os.environ.get('VAPID_PRIVATE_KEY_FILE', str(BASE_DIR / 'private_key.pem'))
 
 VAPID_CLAIMS = {
     "sub": "mailto:nasjuu04@gmail.com"

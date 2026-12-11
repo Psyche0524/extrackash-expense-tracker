@@ -228,3 +228,5 @@ media/
 # Extrackash secret keys
 private_key.pem
 .env
+# collectstatic output (built on the server)
+staticfiles/
