@@ -116,3 +116,162 @@ document.querySelectorAll('.toggle-password').forEach((button) => {
          </svg>`;
   });
 });
+
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+            .then((registration) => {
+                console.log(
+                    'Extrackash Service Worker registered:',
+                    registration.scope
+                );
+            })
+            .catch((error) => {
+                console.error(
+                    'Service Worker registration failed:',
+                    error
+                );
+            });
+    });
+}
+
+async function togglePushNotifications() {
+    const button = document.getElementById('push-toggle');
+
+    try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            alert('Push notifications are not supported by this browser.');
+            return;
+        }
+
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+
+        // DISABLE notifications
+        if (subscription) {
+            const endpoint = subscription.endpoint;
+
+            await subscription.unsubscribe();
+
+            await fetch('/notifications/unsubscribe/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ endpoint })
+            });
+
+            button.textContent = 'Enable';
+            alert('Push notifications disabled!');
+            return;
+        }
+
+        // ENABLE notifications
+        if (Notification.permission === 'denied') {
+            alert('Notifications are blocked. Please allow them in your browser settings.');
+            return;
+        }
+
+        if (Notification.permission === 'default') {
+            const permission = await Notification.requestPermission();
+
+            if (permission !== 'granted') {
+                alert('Notification permission was not granted.');
+                return;
+            }
+        }
+
+        const response = await fetch('/notifications/vapid-public-key/');
+        const data = await response.json();
+
+        const newSubscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(data.publicKey)
+        });
+
+        const saveResponse = await fetch('/notifications/subscribe/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(newSubscription)
+        });
+
+        if (!saveResponse.ok) {
+            await newSubscription.unsubscribe();
+            throw new Error('Failed to save push subscription.');
+        }
+
+        button.textContent = 'Disable';
+        alert('Push notifications enabled!');
+
+    } catch (error) {
+        console.error('Push notification error:', error);
+        alert('Something went wrong. Please try again.');
+    }
+}
+
+async function updatePushButton() {
+    const button = document.getElementById('push-toggle');
+
+    if (!button || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+
+    button.textContent = subscription ? 'Disable' : 'Enable';
+}
+
+document.addEventListener('DOMContentLoaded', updatePushButton);
+
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+    const rawData = window.atob(base64);
+    return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
+}
+
+function getCookie(name) {
+    const cookies = document.cookie.split(';');
+
+    for (const cookie of cookies) {
+        const trimmed = cookie.trim();
+
+        if (trimmed.startsWith(name + '=')) {
+            return decodeURIComponent(trimmed.substring(name.length + 1));
+        }
+    }
+
+    return null;
+}
+
+async function sendTestPushNotification() {
+    try {
+        const response = await fetch('/notifications/test-push/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to send test notification.');
+        }
+
+        alert(data.message);
+
+    } catch (error) {
+        console.error('Test push error:', error);
+        alert(error.message || 'Something went wrong.');
+    }
+}

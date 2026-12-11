@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications · Extrackash{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+    <span>
+        <h1>Notifications</h1>
+        <small class="muted">
+            Stay updated with your finances
+        </small>
+    </span>
+</header>
+
+<section class="panel">
+    <div class="between">
+        <div>
+            <strong>Push Notifications</strong>
+            <p class="small muted">
+                Receive bill reminders and account updates
+                even when Extrackash is closed.
+            </p>
+        </div>
+
+        <button class="btn soft" type="button"
+                id="push-toggle"
+                onclick="togglePushNotifications()">
+            Enable
+        </button>
+    </div>
+</section>
+
+<section class="between">
+    <div>
+        <strong>All notifications</strong>
+        <small class="muted">
+            {{ unread_count }} unread
+        </small>
+    </div>
+
+    {% if unread_count %}
+    <form method="post"
+          action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}
+        <button class="link-btn" type="submit">
+            Mark all as read
+        </button>
+    </form>
+    {% endif %}
+</section>
+
+{% for notification in notifications %}
+
+<section class="panel">
+
+    <div class="between">
+        <strong>{{ notification.title }}</strong>
+
+        {% if not notification.is_read %}
+            <span class="pill in">New</span>
+        {% endif %}
+    </div>
+
+    <p class="small muted" style="margin-top: 10px;">
+        {{ notification.message }}
+    </p>
+
+    <p class="fine">
+        {{ notification.get_notification_type_display }}
+        · {{ notification.created_at|date:"M d, Y - h:i A" }}
+    </p>
+
+    <div class="actions">
+
+        {% if not notification.is_read %}
+        <form method="post"
+              action="{% url 'notifications:mark_as_read' notification.pk %}">
+            {% csrf_token %}
+            <button class="btn soft block" type="submit">
+                Mark as read
+            </button>
+        </form>
+        {% endif %}
+
+        <form method="post"
+              action="{% url 'notifications:delete' notification.pk %}">
+            {% csrf_token %}
+            <button class="btn soft block" type="submit">
+                Delete
+            </button>
+        </form>
+
+    </div>
+
+</section>
+
+{% empty %}
+
+<div class="panel">
+    <h3>You're all caught up!</h3>
+    <p class="muted small">
+        You don't have any notifications yet.
+        We'll keep you updated about your bills and transactions.
+    </p>
+</div>
+
+{% endfor %}
+
+{% endblock %}
