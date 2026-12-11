@@ -27,9 +27,7 @@ def send_push_notification(user, title, message, url='/'):
                     'body': message,
                     'url': url,
                 }),
-                vapid_private_key=str(
-                    settings.BASE_DIR / 'private_key.pem'
-                ),
+                vapid_private_key=settings.VAPID_PRIVATE_KEY_FILE,
                 vapid_claims=settings.VAPID_CLAIMS,
             )
 
