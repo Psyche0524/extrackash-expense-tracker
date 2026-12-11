@@ -75,3 +75,16 @@ class MoneyFlowTests(TestCase):
         data = json.loads(b''.join(self.client.get('/backup/download/')))
         statuses = [r['fields']['status'] for r in data if r['model'] == 'transactions.transaction']
         self.assertIn('pending', statuses)
+
+    def test_backup_restores_without_duplicate_entries(self):
+        from io import StringIO
+        from django.core.management import call_command
+        self.deposit(pending='on')
+        out = StringIO()
+        call_command('dumpdata', 'auth.user', 'wallets', 'transactions', all=True, stdout=out)
+        before = Transaction.all_objects.count()
+        Account.objects.all().delete(); Transaction.all_objects.all().delete()
+        path = __import__('tempfile').mktemp(suffix='.json')
+        open(path, 'w', encoding='utf-8').write(out.getvalue())
+        call_command('loaddata', path, verbosity=0)
+        self.assertEqual(Transaction.all_objects.count(), before)

@@ -66,6 +66,8 @@ class Account(models.Model):
 def record_account_opened(sender, instance, created, **kwargs):
     """Every new account leaves an 'Account opened' entry in history with its starting balance.
     It's a record only: the balance already includes opening_balance, so it isn't counted twice."""
+    if kwargs.get('raw'):  # loading a backup: its entries already include this record
+        return
     if created:
         Transaction.all_objects.create(
             user=instance.user, kind='opening', account=instance, amount=instance.opening_balance,
