@@ -1,10 +1,37 @@
 {% load icons %}{# Bottom tab bar + floating add menu. Pages hide both with {% block tabbar %}{% endblock %}. #}
+
 <nav class="tabbar" aria-label="Main">
-  <a href="{% url 'home' %}" {% if tab == 'home' %}aria-current="page"{% endif %}>{% icon 'home' %}<span>Home</span></a>
-  <a href="{% url 'accounts' %}" {% if tab == 'wallet' %}aria-current="page"{% endif %}>{% icon 'wallet' %}<span>Wallet</span></a>
-  <a href="{% url 'plan' %}" {% if tab == 'plan' %}aria-current="page"{% endif %}>{% icon 'plan' %}<span>Plan</span></a>
-  <a href="{% url 'activity' %}" {% if tab == 'activity' %}aria-current="page"{% endif %}>{% icon 'history' %}<span>History</span></a>
+  <a href="{% url 'home' %}" {% if tab == 'home' %}aria-current="page"{% endif %}>
+    {% icon 'home' %}
+    <span>Home</span>
+  </a>
+
+  <a href="{% url 'accounts' %}" {% if tab == 'wallet' %}aria-current="page"{% endif %}>
+    {% icon 'wallet' %}
+    <span>Wallet</span>
+  </a>
+
+  <a href="{% url 'plan' %}" {% if tab == 'plan' %}aria-current="page"{% endif %}>
+    {% icon 'plan' %}
+    <span>Plan</span>
+  </a>
+
+  <a href="{% url 'activity' %}" {% if tab == 'activity' %}aria-current="page"{% endif %}>
+    {% icon 'history' %}
+    <span>History</span>
+  </a>
+
+  <a href="{% url 'notifications:list' %}"
+     {% if tab == 'notifications' %}aria-current="page"{% endif %}
+     class="notification-tab">
+    {% icon 'bell' %}
+    <span>Alerts</span>
+    {% if unread_count %}
+      <span class="notification-badge">{{ unread_count }}</span>
+    {% endif %}
+  </a>
 </nav>
+
 <details class="fab">
   <summary aria-label="Add">{% icon 'plus' %}</summary>
   <nav class="fab-menu" aria-label="Add">

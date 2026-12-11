@@ -224,3 +224,7 @@ Figma Design/
 
 # Uploaded receipt photos
 media/
+
+# Extrackash secret keys
+private_key.pem
+.env

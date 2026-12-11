@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'apps.reports',
     'apps.households',
     'apps.system_settings',
+    'apps.notifications',
 ]
 
 MIDDLEWARE = [
@@ -80,6 +81,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.notifications.context_processors.unread_notifications',
             ],
         },
     },
@@ -159,3 +161,9 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # reset links expire after 1 hour
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+VAPID_PUBLIC_KEY = "BKlTFE0hjvELZeO8G6TYFqrnq2Yyv_OJNOKuam5lFtMLgeIkEayM6KETzEuodhZX4UFn3wzUyEe1tWAukcZX0Pc"
+
+VAPID_CLAIMS = {
+    "sub": "mailto:nasjuu04@gmail.com"
+}

@@ -12,6 +12,8 @@ from apps.transactions.models import Transaction
 from apps.wallets.forms import AccountForm, TransferForm
 from apps.wallets.models import Account
 
+from apps.notifications.services import create_user_notification
+
 
 @login_required
 def transfer(request):
@@ -25,10 +27,36 @@ def transfer(request):
         tx = form.save(commit=False)
         tx.user, tx.kind, tx.category = user, 'transfer', 'other'
         tx.description = f'{tx.account or "Outside"} → {tx.to_account or "Outside"}'
+
         tx.save()
+
+        create_user_notification(
+            user=user,
+            title='Money Transferred',
+            message=f'You transferred ₱{tx.amount:,.2f} from {tx.account or "Outside"} to {tx.to_account or "Outside"}.',
+            notification_type='transaction',
+            link='/notifications/',
+        )   
+
         if form.cleaned_data.get('fee'):
-            Transaction.objects.create(user=user, kind='expense', category='fees', amount=form.cleaned_data['fee'],
-                                       description='Transfer fee', account=tx.account, date=tx.date, time=tx.time)
+            fee_tx = Transaction.objects.create(
+                user=user,
+                kind='expense',
+                category='fees',
+                amount=form.cleaned_data['fee'],
+                description='Transfer fee',
+                account=tx.account,
+                date=tx.date,
+                time=tx.time,
+            )
+
+            create_user_notification(
+                user=user,
+                title='Transfer Fee',
+                message=f'A transfer fee of ₱{fee_tx.amount:,.2f} was recorded.',
+                notification_type='transaction',
+                link='/notifications/',
+            )   
         messages.success(request, 'Transfer recorded.')
         return redirect('accounts')
     return render(request, 'transfer.html', {'form': form, 'tab': 'wallet'})
