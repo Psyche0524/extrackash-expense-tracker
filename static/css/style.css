@@ -513,3 +513,6 @@ select { appearance: none; padding-right: 40px; background: var(--surface) url('
 .status.pending { color: var(--warn); }
 .status.failed { color: var(--danger); }
 .status-actions { display: grid; gap: 8px; margin-bottom: 8px; }
+.inline-actions { display: flex; gap: 8px; padding: 0 14px 12px 64px; }
+.filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.filters-grid input[type=search] { grid-column: 1 / -1; }
