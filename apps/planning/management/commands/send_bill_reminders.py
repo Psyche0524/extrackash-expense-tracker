@@ -18,7 +18,6 @@ class Command(BaseCommand):
         payments = PlannedPayment.objects.filter(
             active=True,
             kind='expense',
-            category='bills',
         ).select_related('user')
 
         upcoming_count = 0
@@ -37,6 +36,8 @@ class Command(BaseCommand):
                     ),
                     notification_type='bill_due',
                     event_key=f'bill-upcoming-{payment.pk}-{due_date}',
+                    link='/plan/planned/',
+                    email=True,
                 )
                 upcoming_count += 1
 
@@ -45,11 +46,13 @@ class Command(BaseCommand):
                     user=payment.user,
                     title='Overdue Bill',
                     message=(
-                        f'{payment.name} is overdue. '
+                        f'{payment.name} is overdue (was due {due_date:%b} {due_date.day}). '
                         f'Amount: ₱{payment.amount:,.2f}.'
                     ),
                     notification_type='bill_overdue',
                     event_key=f'bill-overdue-{payment.pk}-{due_date}',
+                    link='/plan/planned/',
+                    email=True,
                 )
                 overdue_count += 1
 

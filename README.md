@@ -108,12 +108,42 @@ python manage.py test
 Development needs none. For deployment, copy the names from [.env.example](.env.example) and set them on the server:
 `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`.
 
+### Shared database (whole team)
+
+By default each laptop has its own `db.sqlite3`, so accounts made on one PC don't exist on the others.
+To share one database, put the team's PostgreSQL connection string in a file named `.env` next to
+`manage.py` (copy [.env.example](.env.example)):
+
+```
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+```
+
+Get the real value privately from Psyche0524 (never post it in GitHub, issues or group chats, and never commit
+`.env`). Then run `pip install -r requirements.txt` and `python manage.py runserver`. Only Psyche0524 runs
+`migrate` on the shared database, and only after a PR with migrations is merged into `develop`. Remove or comment
+out the line to go back to your own local database.
+
 ### Forgot password emails
 
 Log in → **Forgot password?** sends a one-time reset link (expires in 1 hour).
 On our PCs no email account is set, so the email **prints in the terminal running `runserver`**: copy the link
 from there into the browser. To send real email, set `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (for Gmail, an
 App Password) and `DEFAULT_FROM_EMAIL` (see [.env.example](.env.example)).
+
+### Billing notifications
+
+Adding, changing or paying a bill sends a notification to the bell, a push notification (if the user allowed
+them) and an email. Emails use the same settings as above, so on our PCs they print in the terminal.
+
+Reminders for bills **due in 3 days** and **overdue** bills come from a command. Run it once a day; each
+reminder is sent only once:
+
+```powershell
+python manage.py send_bill_reminders
+```
+
+On a server, schedule it daily (Linux cron: `0 8 * * * cd /path/to/app && python manage.py send_bill_reminders`;
+Windows: Task Scheduler, action `python`, arguments `manage.py send_bill_reminders`, start in the project folder).
 
 ## Team
 

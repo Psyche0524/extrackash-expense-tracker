@@ -18,7 +18,7 @@
   </div>
   <p class="muted small">{{ p.get_repeat_display }} · next {{ p.next_date|date:"M j, Y" }}{% if p.account %} · {{ p.account }}{% endif %}</p>
   <div class="actions">
-    <form method="post" action="{% url 'planned_done' p.pk %}">{% csrf_token %}<button class="btn block">{% if p.kind == 'income' %}Mark received{% else %}Mark paid{% endif %}</button></form>
+    <form method="post" action="{% url 'planned_done' p.pk %}">{% csrf_token %}<input type="hidden" name="due" value="{{ p.next_date|date:'Y-m-d' }}"><button class="btn block">{% if p.kind == 'income' %}Mark received{% else %}Mark paid{% endif %}</button></form>
     <a class="btn soft" href="{% url 'planned_edit' p.pk %}">Edit</a>
   </div>
   <form method="post" action="{% url 'planned_delete' p.pk %}" onsubmit="return confirm('Remove this planned payment?')">

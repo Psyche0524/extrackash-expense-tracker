@@ -328,6 +328,7 @@ select { appearance: none; padding-right: 40px; background: var(--surface) url('
 .chips input:focus-visible + label { outline: 2px solid var(--g400); outline-offset: 2px; }
 .tx-form:has(input[name="kind"][value="income"]:checked) .cats.expense,
 .tx-form:not(:has(input[name="kind"][value="income"]:checked)) .cats.income { display: none; }
+.tx-form:not(:has(input[name="kind"][value="income"]:checked)) .income-only { display: none; }
 .tx-form #id_new_category { margin-top: 4px; }
 
 /* sign-up / log-in forms */
@@ -506,3 +507,16 @@ select { appearance: none; padding-right: 40px; background: var(--surface) url('
 }
 /* "Forgot password?" under the log in password */
 .forgot { text-align: right; margin-top: 10px; }
+
+/* transaction status (pending / failed deposits) */
+.status { font-style: normal; font-weight: 600; }
+.status.pending { color: var(--warn); }
+.status.failed { color: var(--danger); }
+.status-actions { display: grid; gap: 8px; margin-bottom: 8px; }
+.inline-actions { display: flex; gap: 8px; padding: 0 14px 12px 64px; }
+.filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.filters-grid input[type=search] { grid-column: 1 / -1; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+.data-form select[multiple] { min-height: 120px; }
+.menu li { position: relative; }
+.menu .row + .btn.small { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }

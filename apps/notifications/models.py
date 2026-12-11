@@ -6,6 +6,9 @@ from apps.core.utils import USER
 class Notification(models.Model):
 
     TYPES = [
+        ('bill_new', 'New Bill'),
+        ('bill_update', 'Bill Updated'),
+        ('bill_paid', 'Bill Paid'),
         ('bill_due', 'Upcoming Bill'),
         ('bill_overdue', 'Overdue Bill'),
         ('transaction', 'Transaction'),
