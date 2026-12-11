@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load icons %}
+
+{% block title %}Edit data · Admin · Extrackash{% endblock %}
+
+{% block content %}
+{% url 'admin_dashboard' as back %}{% include 'components/page_header.html' with title='Edit data' %}
+
+<p class="muted">Every table in the app. Open one to search, add, edit or delete records.</p>
+
+{% for group, tables in groups %}
+<h2 class="section-title">{{ group }}</h2>
+<ul class="list surface menu">
+  {% for t in tables %}
+  <li><a class="row" href="{% url 'data_list' t.app t.model %}">
+    <span class="row-text"><strong>{{ t.name }}</strong><small>{{ t.count }} record{{ t.count|pluralize }}</small></span>
+  </a><a class="btn small soft" href="{% url 'data_add' t.app t.model %}" aria-label="Add {{ t.name }}">{% icon 'plus' %}Add</a></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+
+<h2 class="section-title">Recent changes</h2>
+<ul class="list surface">
+  {% for e in recent %}
+  <li class="row"><span class="row-text"><strong>{% if e.is_addition %}Added{% elif e.is_change %}Changed{% else %}Deleted{% endif %} {{ e.content_type.name }}: {{ e.object_repr }}</strong>
+    <small>{{ e.user }} · {{ e.action_time|timesince }} ago{% if e.get_change_message %} · {{ e.get_change_message }}{% endif %}</small></span></li>
+  {% empty %}<li class="empty">No changes yet.</li>{% endfor %}
+</ul>
+<p class="fine">Changes made here and in Django admin both appear in this list.</p>
+{% endblock %}
