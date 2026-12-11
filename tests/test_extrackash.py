@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.debts.models import Debt
 from apps.households.models import Household
@@ -166,7 +167,7 @@ class MoneyTests(TestCase):
         maya_bank = Account.objects.create(user=maya, name='BDO')
         self.client.post('/explore/shared/new/', {'name': 'Santos home', 'shared_budget': '20000'})
         self.client.post('/explore/shared/invite/', {'email': 'MAYA@example.com'})
-        self.add(amount='700', shared='on')
+        self.add(amount='700', shared='on', date=timezone.localdate().isoformat())  # the page counts this month only
         Transaction.objects.create(user=maya, account=maya_bank, amount=300, description='Rent', shared=True)
         people = {p['user'].first_name: p['balance'] for p in self.client.get('/explore/shared/').context['people']}
         self.assertEqual(people, {'Alex': 200, 'Maya': -200})
