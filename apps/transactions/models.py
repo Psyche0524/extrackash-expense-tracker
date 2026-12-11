@@ -38,11 +38,21 @@ def category_label(value):
     return LABELS.get(value, value)
 
 
+class MoneyManager(models.Manager):
+    """Confirmed money movements only. Every balance and total goes through this, so pending or failed
+    entries and 'account opened' records can never change a number by accident."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(status='confirmed').exclude(kind='opening')
+
+
 class Transaction(models.Model):
     EXPENSE = 'expense'
     INCOME = 'income'
     TRANSFER = 'transfer'
-    KINDS = [(EXPENSE, 'Expense'), (INCOME, 'Income'), (TRANSFER, 'Transfer')]
+    OPENING = 'opening'
+    KINDS = [(EXPENSE, 'Expense'), (INCOME, 'Income'), (TRANSFER, 'Transfer'), (OPENING, 'Account opened')]
+    STATUSES = [('confirmed', 'Confirmed'), ('pending', 'Pending'), ('failed', 'Failed')]
     CATEGORIES = CATEGORIES
 
     user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name='transactions')
@@ -59,6 +69,12 @@ class Transaction(models.Model):
     account = models.ForeignKey('wallets.Account', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     to_account = models.ForeignKey('wallets.Account', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     shared = models.BooleanField('Shared with my household', default=False)
+    status = models.CharField(max_length=10, choices=STATUSES, default='confirmed')
+    # One-time id from the form that created it, so a double tap or refresh can't save it twice.
+    request_id = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+
+    objects = MoneyManager()          # balances, totals, budgets, reports
+    all_objects = models.Manager()    # history, detail pages, admin: every entry incl. pending/failed/opened
 
     class Meta:
         ordering = ['-date', '-time', '-id']
@@ -72,3 +88,21 @@ class Transaction(models.Model):
     @property
     def tag_list(self):
         return [t.strip().lower() for t in self.tags.split(',') if t.strip()]
+
+    @property
+    def source(self):
+        """Where the money came from."""
+        if self.kind == 'income':
+            return self.description
+        if self.kind == 'opening':
+            return 'Starting balance'
+        return self.account.name if self.account else 'Outside'
+
+    @property
+    def destination(self):
+        """Where the money went."""
+        if self.kind == 'expense':
+            return self.description
+        if self.kind == 'transfer':
+            return self.to_account.name if self.to_account else 'Outside'
+        return self.account.name if self.account else '—'

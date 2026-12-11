@@ -1,7 +1,9 @@
+import uuid
 from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction as db
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,17 +18,62 @@ from apps.wallets.forms import TransferForm
 from apps.notifications.services import create_user_notification
 
 
+
+def request_id(request):
+    """One-time id for a new-entry form; kept on re-render so a retry after an error still counts as one."""
+    return request.POST.get('request_id') or uuid.uuid4()
+
+
+def save_once(request, tx):
+    """Save tx unless this form was already submitted (double tap, refresh, back+resubmit)."""
+    try:
+        tx.request_id = uuid.UUID(request.POST.get('request_id', ''))
+    except ValueError:
+        tx.request_id = None  # old page without the id: save normally
+    try:
+        with db.atomic():
+            tx.save()
+        return True
+    except IntegrityError:
+        return False
+
+
+def notify_deposit(tx):
+    """Tell the user money arrived, with the new balance. Only ever called for confirmed deposits;
+    the event key makes a repeat call a no-op."""
+    where = f' to {tx.account.name}. New balance: ₱{tx.account.balance:,.2f}' if tx.account else ''
+    create_user_notification(
+        user=tx.user, title='Money added',
+        message=f'₱{tx.amount:,.2f} from {tx.description} was added{where}.',
+        notification_type='transaction', link=f'/activity/{tx.pk}/', event_key=f'deposit-{tx.pk}',
+    )
+
+
+@login_required
+@require_POST
+def transaction_status(request, pk):
+    """Mark a pending deposit as received or failed. The filtered update makes it one-way and race-safe."""
+    new = request.POST.get('status')
+    if new not in ('confirmed', 'failed'):
+        raise Http404
+    changed = Transaction.all_objects.filter(pk=pk, user=request.user, status='pending').update(status=new)
+    if changed and new == 'confirmed':
+        notify_deposit(Transaction.objects.select_related('account').get(pk=pk))
+    messages.success(request, {'confirmed': 'Marked as received.', 'failed': 'Marked as failed.'}[new] if changed else 'Already updated.')
+    return redirect('transaction', pk=pk)
+
+
 @login_required
 def activity(request):
     """History: filter by text, date, type, account or tag; grouped by day with totals."""
     f = request.GET
-    txs = request.user.transactions.select_related('account', 'to_account')
+    txs = Transaction.all_objects.filter(user=request.user).select_related('account', 'to_account')
     if f.get('q'):
         q = f['q'].strip()
         txs = txs.filter(Q(description__icontains=q) | Q(note__icontains=q) | Q(amount__icontains=q) | Q(category__icontains=q))
     if f.get('date'):
         txs = txs.filter(date=f['date'])
-    if f.get('kind') in ('expense', 'income', 'transfer'):
+    if f.get('kind') in ('expense', 'income', 'transfer', 'opening'):
         txs = txs.filter(kind=f['kind'])
     if f.get('account', '').isdigit():
         txs = txs.filter(Q(account_id=f['account']) | Q(to_account_id=f['account']))
@@ -36,6 +83,8 @@ def activity(request):
     for t in txs:
         day = days.setdefault(t.date, {'date': t.date, 'items': [], 'out': Decimal(0), 'in': Decimal(0)})
         day['items'].append(t)
+        if t.status != 'confirmed':
+            continue
         if t.kind == 'expense':
             day['out'] += t.amount
         elif t.kind == 'income':
@@ -60,7 +109,11 @@ def add_transaction(request):
     if form.is_valid():
         tx = form.save(commit=False)
         tx.user = user
-        tx.save()
+        if tx.kind == Transaction.INCOME and form.cleaned_data.get('pending'):
+            tx.status = 'pending'
+        if not save_once(request, tx):
+            messages.info(request, 'Already saved.')
+            return redirect('activity')
 
         if tx.kind == Transaction.EXPENSE:
             create_user_notification(
@@ -70,15 +123,8 @@ def add_transaction(request):
                 notification_type='transaction',
                 link='/notifications/',
             )
-
-        elif tx.kind == Transaction.INCOME:
-            create_user_notification(
-                user=user,
-                title='New Income',
-                message=f'You received ₱{tx.amount:,.2f} from {tx.description}.',
-                notification_type='transaction',
-                link='/notifications/',
-            )
+        elif tx.status == 'confirmed':
+            notify_deposit(tx)
 
         data = form.cleaned_data
         
@@ -90,12 +136,13 @@ def add_transaction(request):
                               monthly=data['owed_amount'], account=tx.account, note=f'For {tx.description}')
         messages.success(request, 'Income saved.' if tx.kind == 'income' else 'Expense saved.')
         return redirect('activity')
-    return render(request, 'add.html', {'form': form, 'tab': 'activity', 'scan': 'scan' in request.GET})
+    return render(request, 'add.html', {'form': form, 'tab': 'activity', 'scan': 'scan' in request.GET,
+                                        'request_id': request_id(request)})
 
 
 @login_required
 def transaction_photo(request, pk):
-    tx = get_object_or_404(Transaction, pk=pk, user=request.user)
+    tx = get_object_or_404(Transaction.all_objects, pk=pk, user=request.user)
     if not tx.photo:
         raise Http404
     return FileResponse(tx.photo.open('rb'))
@@ -103,13 +150,15 @@ def transaction_photo(request, pk):
 
 @login_required
 def transaction_detail(request, pk):
-    tx = get_object_or_404(Transaction, pk=pk, user=request.user)
+    tx = get_object_or_404(Transaction.all_objects, pk=pk, user=request.user)
     return render(request, 'transaction.html', {'t': tx, 'tab': 'activity'})
 
 
 @login_required
 def transaction_edit(request, pk):
-    tx = get_object_or_404(Transaction, pk=pk, user=request.user)
+    tx = get_object_or_404(Transaction.all_objects, pk=pk, user=request.user)
+    if tx.kind == 'opening':  # starting balance is changed on the account itself
+        return redirect('account_edit', pk=tx.account_id) if tx.account_id else redirect('transaction', pk=tx.pk)
     is_transfer = tx.kind == 'transfer'
     form_class = TransferForm if is_transfer else TransactionForm
     form = form_class(request.user, request.POST or None, request.FILES or None, instance=tx)
@@ -123,4 +172,4 @@ def transaction_edit(request, pk):
 @login_required
 @require_POST
 def transaction_delete(request, pk):
-    return _delete(request, get_object_or_404(Transaction, pk=pk, user=request.user), 'activity', 'Transaction')
+    return _delete(request, get_object_or_404(Transaction.all_objects, pk=pk, user=request.user), 'activity', 'Transaction')

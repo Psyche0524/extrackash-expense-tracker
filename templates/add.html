@@ -6,6 +6,7 @@
 {% block content %}
 <form method="post" enctype="multipart/form-data" class="tx-form" novalidate>
   {% csrf_token %}
+  {% if request_id %}<input type="hidden" name="request_id" value="{{ request_id }}">{% endif %}
   <header class="page-head">
     <a class="icon-btn" href="javascript:history.back()" aria-label="Close">{% icon 'close' %}</a>
     <fieldset class="segmented kind-switch">
@@ -58,6 +59,7 @@
   {% with field=form.tags %}{% include 'components/form_field.html' %}{% endwith %}
 
   {% if form.recurring %}<label class="check">{{ form.recurring }} {{ form.recurring.label }}</label>{% endif %}
+  {% if form.pending %}<label class="check income-only">{{ form.pending }} {{ form.pending.label }}</label>{% endif %}
   {% if form.shared %}<label class="check">{{ form.shared }} {{ form.shared.label }}</label>{% endif %}
   {% if form.owed_by %}
   <details class="owed" {% if form.owed_by.value or form.owed_amount.errors %}open{% endif %}>

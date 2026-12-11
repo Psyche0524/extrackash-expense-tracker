@@ -59,6 +59,7 @@ def download_full_backup(request):
         'dumpdata',
         exclude=['contenttypes', 'auth.permission', 'sessions.session', 'admin.logentry'],
         indent=2,
+        use_base_manager=True,  # include pending/failed entries, not just confirmed ones
         stdout=buffer,
     )
 

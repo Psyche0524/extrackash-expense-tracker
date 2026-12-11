@@ -1,4 +1,6 @@
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 from apps.core.utils import MONEY, USER, _sum
 from apps.transactions.models import Transaction
@@ -58,3 +60,18 @@ class Account(models.Model):
                 - _sum(tx.filter(account=self, kind='expense'))
                 - _sum(tx.filter(account=self, kind='transfer'))
                 + _sum(tx.filter(to_account=self, kind='transfer')))
+
+
+@receiver(post_save, sender=Account)
+def record_account_opened(sender, instance, created, **kwargs):
+    """Every new account leaves an 'Account opened' entry in history with its starting balance.
+    It's a record only: the balance already includes opening_balance, so it isn't counted twice."""
+    if kwargs.get('raw'):  # loading a backup: its entries already include this record
+        return
+    if created:
+        Transaction.all_objects.create(
+            user=instance.user, kind='opening', account=instance, amount=instance.opening_balance,
+            description=f'{instance.name} opened', category='other',
+        )
+    else:  # starting balance edited: keep the record matching
+        Transaction.all_objects.filter(kind='opening', account=instance).update(amount=instance.opening_balance)

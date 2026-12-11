@@ -7,6 +7,7 @@
 
 <form method="post" enctype="multipart/form-data" class="auth-form transfer-form" novalidate>
   {% csrf_token %}
+  {% if request_id %}<input type="hidden" name="request_id" value="{{ request_id }}">{% endif %}
   {{ form.non_field_errors }}
 
   <section class="card">
