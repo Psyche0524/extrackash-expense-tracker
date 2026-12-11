@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -101,9 +102,13 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # With DATABASE_URL in .env, everyone uses the same shared PostgreSQL database.
 # Without it, each laptop uses its own db.sqlite3 file.
+# Tests always use a local SQLite database, so they never touch the shared one.
 DATABASES = {
-    'default': dj_database_url.config(default=f'sqlite:///{BASE_DIR / "db.sqlite3"}', conn_max_age=60),
+    'default': dj_database_url.config(default=f'sqlite:///{BASE_DIR / "db.sqlite3"}', conn_max_age=60,
+                                      conn_health_checks=True),  # reconnect if the server closed an idle connection
 }
+if 'test' in sys.argv:
+    DATABASES['default'] = dj_database_url.parse(f'sqlite:///{BASE_DIR / "db.sqlite3"}')
 
 
 # Password validation
