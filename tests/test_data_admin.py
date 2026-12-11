@@ -64,3 +64,12 @@ class DataEditorTests(TestCase):
         self.client.post(f'{me}delete/')
         self.boss.refresh_from_db()
         self.assertTrue(self.boss.is_superuser)
+
+    def test_manage_pages_link_to_add_and_edit(self):
+        tx = Transaction.objects.create(user=self.alex, account=self.bank, amount=5, description='Lunch')
+        self.assertContains(self.client.get('/admin-panel/users/'), '/admin-panel/data/auth/user/add/')
+        self.assertContains(self.client.get(f'/admin-panel/users/{self.alex.pk}/'), f'/admin-panel/data/auth/user/{self.alex.pk}/')
+        page = self.client.get('/admin-panel/transactions/')
+        self.assertContains(page, '/admin-panel/data/transactions/transaction/add/')
+        self.assertContains(page, f'/admin-panel/data/transactions/transaction/{tx.pk}/')
+        self.assertEqual(self.client.get(f'/admin-panel/data/transactions/transaction/{tx.pk}/').status_code, 200)

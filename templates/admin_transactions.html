@@ -5,6 +5,7 @@
 
 {% block content %}
 {% url 'admin_dashboard' as back %}{% include 'components/page_header.html' with title='All transactions' %}
+<a class="btn block" href="{% url 'data_add' 'transactions' 'transaction' %}">{% icon 'plus' %}Add transaction</a>
 
 <form method="get" class="filters-grid">
   <input type="search" name="q" value="{{ f.q }}" placeholder="Search name, email or description" aria-label="Search">
