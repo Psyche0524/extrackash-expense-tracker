@@ -1,4 +1,6 @@
 
+from django.core.mail import send_mail
+
 from .models import Notification
 from .push import send_push_notification
 
@@ -10,6 +12,7 @@ def create_user_notification(
     notification_type,
     link='/notifications/',
     event_key=None,
+    email=False,
 ):
     # Prevent duplicate notifications.
     if event_key:
@@ -46,5 +49,9 @@ def create_user_notification(
         )
     except Exception as error:
         print(f'Notification push error: {error}')
+
+    # Billing events also go by email, so users hear about them without the app open.
+    if email and user.email:
+        send_mail(f'Extrackash: {title}', message, None, [user.email], fail_silently=True)
 
     return notification

@@ -66,16 +66,29 @@ def _add_month_start():
     return (_month_start() + timedelta(days=32)).replace(day=1)
 
 
+def _bill_saved(item, created):
+    """Billing notification (bell, push and email) when a bill is added or changed. Returns where to go next."""
+    if item.kind == 'expense':
+        due = f'₱{item.amount:,.2f}, due {item.next_date:%b} {item.next_date.day}'
+        create_user_notification(
+            user=item.user, notification_type='bill_new' if created else 'bill_update',
+            title='New bill' if created else 'Bill updated', message=f'{item.name}: {due}.',
+            link='/plan/planned/', email=True,
+        )
+    return 'planned'
+
+
 @login_required
 def planned_new(request):
-    return _form_page(request, PlannedPaymentForm, 'Plan a payment', 'planned', on_save=_set_user(request),
-                      initial={'kind': request.GET.get('kind', 'expense')})
+    return _form_page(request, PlannedPaymentForm, 'Plan a payment', lambda item: _bill_saved(item, True),
+                      on_save=_set_user(request), initial={'kind': request.GET.get('kind', 'expense')})
 
 
 @login_required
 def planned_edit(request, pk):
     item = get_object_or_404(PlannedPayment, pk=pk, user=request.user)
-    return _form_page(request, PlannedPaymentForm, 'Edit planned payment', 'planned', instance=item)
+    return _form_page(request, PlannedPaymentForm, 'Edit planned payment', lambda item: _bill_saved(item, False),
+                      instance=item)
 
 
 @login_required
@@ -83,6 +96,17 @@ def planned_edit(request, pk):
 def planned_done(request, pk):
     """Record this occurrence as a real transaction and move to the next due date."""
     item = get_object_or_404(PlannedPayment, pk=pk, user=request.user, active=True)
+    due = item.next_date
+    if request.POST.get('due', str(due)) != str(due):
+        messages.info(request, 'Already recorded.')
+        return redirect(request.POST.get('next') or 'planned')
+    item.advance()
+    # Move the due date only if nobody else did first, so a double tap records one payment.
+    if not PlannedPayment.objects.filter(pk=pk, active=True, next_date=due).update(
+            next_date=item.next_date, active=item.active):
+        messages.info(request, 'Already recorded.')
+        return redirect(request.POST.get('next') or 'planned')
+
     tx = Transaction.objects.create(
         user=request.user,
         kind=item.kind,
@@ -91,24 +115,18 @@ def planned_done(request, pk):
         description=item.name,
         account=item.account,
     )
-
     if tx.kind == Transaction.EXPENSE:
-        title = 'Planned Payment Completed'
-        message = f'You recorded a payment of ₱{tx.amount:,.2f} for {tx.description}.'
+        create_user_notification(
+            user=request.user, notification_type='bill_paid', title='Payment confirmed',
+            message=f'You paid ₱{tx.amount:,.2f} for {tx.description} (due {due:%b} {due.day}).',
+            link=f'/activity/{tx.pk}/', event_key=f'bill-paid-{pk}-{due}', email=True,
+        )
     else:
-        title = 'Planned Income Received'
-        message = f'You recorded income of ₱{tx.amount:,.2f} from {tx.description}.'
-
-    create_user_notification(
-        user=request.user,
-        title=title,
-        message=message,
-        notification_type='transaction',
-        link='/notifications/',
-    )
-    
-    item.advance()
-    item.save()
+        create_user_notification(
+            user=request.user, notification_type='transaction', title='Planned Income Received',
+            message=f'You recorded income of ₱{tx.amount:,.2f} from {tx.description}.',
+            link=f'/activity/{tx.pk}/',
+        )
     messages.success(request, 'Payment recorded.')
     return redirect(request.POST.get('next') or 'planned')
 

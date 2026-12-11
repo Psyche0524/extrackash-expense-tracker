@@ -115,6 +115,21 @@ On our PCs no email account is set, so the email **prints in the terminal runnin
 from there into the browser. To send real email, set `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (for Gmail, an
 App Password) and `DEFAULT_FROM_EMAIL` (see [.env.example](.env.example)).
 
+### Billing notifications
+
+Adding, changing or paying a bill sends a notification to the bell, a push notification (if the user allowed
+them) and an email. Emails use the same settings as above, so on our PCs they print in the terminal.
+
+Reminders for bills **due in 3 days** and **overdue** bills come from a command. Run it once a day; each
+reminder is sent only once:
+
+```powershell
+python manage.py send_bill_reminders
+```
+
+On a server, schedule it daily (Linux cron: `0 8 * * * cd /path/to/app && python manage.py send_bill_reminders`;
+Windows: Task Scheduler, action `python`, arguments `manage.py send_bill_reminders`, start in the project folder).
+
 ## Team
 
 | Developer | Area | Apps |
